@@ -2756,6 +2756,25 @@ do
     Other[#Other+1]={Key="LunarMortarAim",UI=AliasMap.Switcher,Text="Mortar aim",
         GetFunc=function() return featureState().Settings.MortarEnabled end,
         SetFunc=function(c,v) featureState().SetMortar(value(c,v));return true end}
+    Other[#Other+1]={Key="LunarLuckyEggESP",UI=AliasMap.Switcher,Text="LUCKY EGG ESP -TG @GODXOPGODS",
+        GetFunc=function()
+            local cfg=_G.OFFICAL_KASHMIRY1PremiumConfig
+            return cfg and cfg.EspLuckyEgg==true
+        end,
+        SetFunc=function(c,v)
+            local on = value(c,v)
+            on = (on==true or on==1)
+            _G.OFFICAL_KASHMIRY1PremiumConfig=_G.OFFICAL_KASHMIRY1PremiumConfig or {}
+            _G.OFFICAL_KASHMIRY1PremiumConfig.EspLuckyEgg = on
+            if on then
+                _G.LastScanLuckyEggTime = 0
+                _G.CachedLuckyEggs = {}
+                if type(_G.MasterPremiumLuckyEggTick) == "function" then pcall(_G.MasterPremiumLuckyEggTick) end
+            else
+                _G.CachedLuckyEggs = {}
+            end
+            return true
+        end}
     local names={"Pink","White","Cyan","Green","Yellow","Saffron","Red"}
     for i,entry in ipairs({{"WallVisible","Visible color"},{"WallOccluded","Behind-wall color"}}) do
         local key,label=entry[1],entry[2]
