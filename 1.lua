@@ -2668,10 +2668,7 @@ do
         {Key="LunarAim",UI=AliasMap.Switcher,Text="VIP BRUTAL AIMBOT -TG @GODXOPGODS",ExpandIndex=0,
             EventType=F.AimSettingsEventType,EventID=F.AimSettingsEventID,
             GetFunc=function() return featureState().Settings.AimEnabled end,
-            SetFunc=function(c,v) featureState().SetAim(value(c,v));return true end},
-        {Key="LunarAutoHeadshot",UI=AliasMap.Switcher,Text="AUTO HEADSHOT (FULL BODY) -TG @GODXOPGODS",ExpandIndex=0,
-            GetFunc=function() return featureState().Settings.AutoHeadshotEnabled==true end,
-            SetFunc=function(c,v) return featureState().SetAutoHeadshot(value(c,v)) end}
+            SetFunc=function(c,v) featureState().SetAim(value(c,v));return true end}
     }
     -- Verified native settings item contract: absolute Min/Max values, native
     -- key/value callbacks, and expansion events owned by the game's page.
@@ -2756,25 +2753,6 @@ do
     Other[#Other+1]={Key="LunarMortarAim",UI=AliasMap.Switcher,Text="Mortar aim",
         GetFunc=function() return featureState().Settings.MortarEnabled end,
         SetFunc=function(c,v) featureState().SetMortar(value(c,v));return true end}
-    Other[#Other+1]={Key="LunarLuckyEggESP",UI=AliasMap.Switcher,Text="LUCKY EGG ESP -TG @GODXOPGODS",
-        GetFunc=function()
-            local cfg=_G.OFFICAL_KASHMIRY1PremiumConfig
-            return cfg and cfg.EspLuckyEgg==true
-        end,
-        SetFunc=function(c,v)
-            local on = value(c,v)
-            on = (on==true or on==1)
-            _G.OFFICAL_KASHMIRY1PremiumConfig=_G.OFFICAL_KASHMIRY1PremiumConfig or {}
-            _G.OFFICAL_KASHMIRY1PremiumConfig.EspLuckyEgg = on
-            if on then
-                _G.LastScanLuckyEggTime = 0
-                _G.CachedLuckyEggs = {}
-                if type(_G.MasterPremiumLuckyEggTick) == "function" then pcall(_G.MasterPremiumLuckyEggTick) end
-            else
-                _G.CachedLuckyEggs = {}
-            end
-            return true
-        end}
     local names={"Pink","White","Cyan","Green","Yellow","Saffron","Red"}
     for i,entry in ipairs({{"WallVisible","Visible color"},{"WallOccluded","Behind-wall color"}}) do
         local key,label=entry[1],entry[2]
@@ -5754,7 +5732,6 @@ do
     settings.AimSniperDist=number(settings.AimSniperDist,10,800,400)
     settings.AimTarget=number(settings.AimTarget,1,3,1)
     settings.AimEnabled=settings.AimEnabled==true
-    settings.AutoHeadshotEnabled=settings.AutoHeadshotEnabled==true
     settings.WallEnabled=settings.WallEnabled==true
     settings.WallVisible=number(settings.WallVisible,1,7,1)
     settings.WallOccluded=number(settings.WallOccluded,1,7,2)
@@ -5774,7 +5751,7 @@ do
                 pcall(function() file:close() end)
                 if readOK and type(payload)=="string" then
                     F.SettingsReadPath=path
-                    for _,key in ipairs({"AimEnabled","WallEnabled","IpadEnabled","Aim2Enabled","MortarEnabled","AutoHeadshotEnabled"}) do
+                    for _,key in ipairs({"AimEnabled","WallEnabled","IpadEnabled","Aim2Enabled","MortarEnabled"}) do
                         local val=payload:match("%f[%w_]"..key.."%s*=%s*(%a+)")
                         if val=="true" or val=="false" then
                             if key=="IpadEnabled" then _G.LexusConfig.IpadView=val=="true" else settings[key]=val=="true" end
@@ -5821,7 +5798,7 @@ do
     F.Save=function(force)
         if not F.Dirty or not io or not io.open then return end
         local lines={"return {", "  IpadEnabled = "..tostring(_G.LexusConfig.IpadView==true)..","}
-        for _,key in ipairs({"AimEnabled","WallEnabled","Aim2Enabled","MortarEnabled","AutoHeadshotEnabled","IpadFOV","AimSpeed","AimRecoil","AimTarget","AimHipDist","AimADS_Dist","AimSniperDist","WallVisible","WallOccluded"}) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]).."," end
+        for _,key in ipairs({"AimEnabled","WallEnabled","Aim2Enabled","MortarEnabled","IpadFOV","AimSpeed","AimRecoil","AimTarget","AimHipDist","AimADS_Dist","AimSniperDist","WallVisible","WallOccluded"}) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]).."," end
         for _,key in ipairs({"Name","Line","Health","Distance","EnemyCounter"}) do lines[#lines+1]="  V1_"..key.." = "..tostring(_G.g_Botmater_ESPOptions[key]==true).."," end
         for _,key in ipairs({"Name","Line","Box","Health","Distance","Skeleton","Counter"}) do lines[#lines+1]="  V2_"..key.." = "..tostring(_G.g_vipserver_ESPOptions[key]==true).."," end
         lines[#lines+1]="}"
@@ -6016,16 +5993,6 @@ do
         local on=enabled==true or enabled==1
         F.SetAimMode(on and 2 or (settings.AimEnabled and 1 or 0))
     end
-    F.SetAutoHeadshot=function(enabled)
-        settings.AutoHeadshotEnabled=enabled==true or enabled==1
-        if not settings.AutoHeadshotEnabled and F.AutoHeadshot and F.AutoHeadshot.Cleanup then
-            pcall(F.AutoHeadshot.Cleanup)
-        end
-        F.MarkDirty(true)
-        if F.Wake then F.Wake() end
-        return true
-    end
-
     F.SetMortar=function(enabled)
         settings.MortarEnabled=enabled==true or enabled==1
         if not settings.MortarEnabled and F.Mortar then F.Mortar.Stop() end
@@ -6149,9 +6116,6 @@ do
         F.Diagnostics.LastError=area..": "..tostring(err)
     end
     _G.__LunarFeaturesCleanup=function()
-        if _G.LunarAllBoneRuntime and _G.LunarAllBoneRuntime.Cleanup then
-            pcall(_G.LunarAllBoneRuntime.Cleanup,true)
-        end
         F.Token.Stopped=true
         if ESPShared.Events.UnbindAll then ESPShared.Events.UnbindAll() end
         if F.V1 then F.V1.Reset() end
@@ -8313,485 +8277,6 @@ do
     end
 end
 
--- ======================================================================
--- FULL BODY AUTO HEADSHOT (ported from NOFEAR)
--- Native hit-body-map rewrite. Experimental / server damage unverified.
--- ======================================================================
-    _G.g_masterahsanyt_ESPValid = g_vipserver_ESPValid
-    _G.g_masterahsanyt_ESPWorld = g_vipserver_ESPWorld
-    _G.g_masterahsanyt_ESPGetLocalCharacter = g_vipserver_ESPGetLocalCharacter
-    _G.g_masterahsanyt_ESPGetTeamID = g_vipserver_ESPGetTeamID
--- Auto Headshot: native bone-category mapping from the supplied patch.
--- A local classification/rebuild call is not a server hit acknowledgement.
-do
-  local F=_G.LunarFeatures
-  local R = {Version="Lunar.AutoHeadshot.Map.R1", Enabled=false,
-    Stopped=false, Pending=false, Interval=1.0, Budget=4, MaxBones=256, Due=0, MaxWrites=64,
-    Records={}, Retired={}, Queue={}, Cursor=1, RetireCursor=1,
-    BoneCache=setmetatable({}, {__mode="k"}), Unsupported={},
-    Stats={Pumps=0, Scans=0, Discovered=0, Changed=0, Rebuilds=0,
-      Restored=0, Conflicts=0, Errors=0, Complete=0, BoneReads=0, DestroyedRecords=0}}
-  F.AutoHeadshot=R
-  local function read(o,k)
-    if o==nil then return nil end
-    local ok,v=pcall(function() return o[k] end)
-    if ok then return v end
-  end
-  local function invoke(o,k,...)
-    local f=read(o,k)
-    if type(f)~="function" then return false,nil end
-    local ok,value,extra=pcall(f,o,...)
-    if ok and value==false then return false,"native method returned false" end
-    return ok,value,extra
-  end
-  local function valid(o)
-    if o==nil then return false end
-    local ok,v=pcall(g_masterahsanyt_ESPValid,o);return ok and v==true
-  end
-  local function isWanted()
-    return F.Settings.AutoHeadshotEnabled==true and not F.Token.Stopped and not _G._MOD_EXPIRED
-  end
-  local function unsupported(reason)
-    R.Unsupported[reason]=(R.Unsupported[reason] or 0)+1
-    R.LastUnsupported=reason
-  end
-  local function fault(where,why)
-    R.Stats.Errors=R.Stats.Errors+1
-    R.LastError=where..": "..tostring(why)
-  end
-  R.Priors={}
-  for _,key in ipairs({"LunarAllBoneRuntime","LunarHeadshotRuntime"}) do
-    local prior=rawget(_G,key)
-    if prior and prior~=R then
-      local cleanup=read(prior,"Cleanup")
-      if type(cleanup)=="function" then
-        local ok,result=pcall(cleanup,true)
-        if not ok or result==false then R.Priors[#R.Priors+1]={Runtime=prior,Cleanup=cleanup} end
-      else R.Priors[#R.Priors+1]={Runtime=prior};unsupported("prior cleanup API unavailable") end
-    end
-  end
-  local function priorCleanup()
-    for i=#R.Priors,1,-1 do
-      local p=R.Priors[i]
-      if type(p.Cleanup)=="function" then
-        local ok,result=pcall(p.Cleanup,true)
-        if ok and result~=false then table.remove(R.Priors,i) end
-      end
-    end
-    return #R.Priors==0
-  end
-  local head,parts
-  local function readyEnum()
-    if head~=nil then return true end
-    if parts==nil then
-      local ok,value=pcall(import,"EAvatarDamagePosition")
-      if ok then parts=value end
-    end
-    local value=read(parts,"BigHead")
-    if type(value)=="number" and value==value then head=value;R.Head=head;return true end
-    unsupported("BigHead enum unavailable");return false
-  end
-  readyEnum()
-  local function world()return g_masterahsanyt_ESPWorld()end
-  local function localPlayer()return g_masterahsanyt_ESPGetLocalCharacter()end
-  local function enemy(actor,player)
-    if not valid(actor) or not valid(player) or actor==player then return false end
-    local a,b=g_masterahsanyt_ESPGetTeamID(actor),g_masterahsanyt_ESPGetTeamID(player)
-    if a==nil or b==nil or tostring(a)==tostring(b) then return false end
-    local frame=ESPShared.GetFrameRecord(actor)
-    if not frame or not frame.Alive or frame.LifeState=="knocked" then return false end
-    return not ESPShared.Events or not ESPShared.Events.Visible or ESPShared.Events.Visible(actor,frame)
-  end
-  -- Enumerate keys first: Get may return a default enum for an absent key.
-  local function snapshot(map)
-    local ok,keys=invoke(map,"GetKeys")
-    if not ok or keys==nil then
-      -- Older SLua maps expose native __pairs without GetKeys. Never guess
-      -- absent entries from Get's default enum value.
-      local result,count={},0
-      local iterated,why=pcall(function()
-        for key,value in pairs(map) do
-          count=count+1
-          if count>4096 or type(key)~="string" or key==""
-            or type(value)~="number" or value~=value then
-            error("native map iteration unavailable")
-          end
-          result[key]={Value=value}
-        end
-      end)
-      if not iterated then return nil,why end
-      return result
-    end
-    local got,n=invoke(keys,"Num")
-    if not got or type(n)~="number" or n<0 or n>4096 or n%1~=0 then
-      return nil,"map key count unavailable"
-    end
-    local result={}
-    for i=0,n-1 do
-      local found,key=invoke(keys,"Get",i)
-      if not found or type(key)~="string" or key=="" then
-        return nil,"map key unreadable"
-      end
-      local fetched,value=invoke(map,"Get",key)
-      if not fetched then return nil,"map value unreadable" end
-      result[key]={Value=value}
-    end
-    return result
-  end
-  local function bones(mesh,asset)
-    local cached=R.BoneCache[mesh]
-    if cached and cached.Asset==asset then return cached.Names end
-    local ok,n=invoke(mesh,"GetNumBones")
-    if not ok or type(n)~="number" or n%1~=0 or n<1 then
-      return nil,"skeleton bone count unavailable"
-    end
-    if n>R.MaxBones then return nil,"skeleton exceeds bone cap" end
-    local names,seen={},{}
-    for i=0,n-1 do
-      local got,name=invoke(mesh,"GetBoneName",i)
-      R.Stats.BoneReads=R.Stats.BoneReads+1
-      if not got or type(name)~="string" or name=="" or name=="None" or seen[name] then
-        return nil,"complete skeleton names unavailable"
-      end
-      names[#names+1]=name;seen[name]=true
-    end
-    -- Cache only an entire successfully read skeleton.
-    R.BoneCache[mesh]={Asset=asset,Names=names}
-    R.Stats.Discovered=R.Stats.Discovered+#names
-    return names
-  end
-  local function pose(actor)
-    local ok,v=invoke(actor,"GetCharacterPoseType")
-    if ok and v~=nil then return v end
-  end
-  local function rebuild(record)
-    -- A replaced map/component no longer uses the retired map.
-    if not valid(record.Actor) or not valid(record.Component)
-      or read(record.Actor,"NewHitBodyPosMap")~=record.Map
-      or read(record.Actor,"PartHitComponent")~=record.Component then return true end
-    local p=pose(record.Actor)
-    if p==nil then return false,"pose unavailable" end
-    local ok,why=invoke(record.Component,"InitBodyBoneMap",p)
-    if not ok then return false,why or "InitBodyBoneMap unavailable" end
-    record.Pose=p;R.Stats.Rebuilds=R.Stats.Rebuilds+1
-    return true
-  end
-  local function restore(record)
-    if not valid(record.Actor) or read(record.Actor,"NewHitBodyPosMap")~=record.Map then
-      for _,entry in pairs(record.Entries) do entry.Owned=false end
-      R.Stats.DestroyedRecords=R.Stats.DestroyedRecords+1
-      return true
-    end
-    local current,why=snapshot(record.Map)
-    if not current then return false,why end
-    local changed={}
-    local complete=true
-    for key,entry in pairs(record.Entries) do
-      if entry.Owned then
-        local value=current[key]
-        if value and value.Value==head then
-          if R.WritesLeft<=0 then complete=false;why=why or "write_budget_pending"
-          else
-            R.WritesLeft=R.WritesLeft-1
-            local ok,reason
-            if entry.Present then ok,reason=invoke(record.Map,"Add",key,entry.Value)
-            else ok,reason=invoke(record.Map,"Remove",key) end
-            -- Verify once for this batch, including a call that wrote then threw.
-            changed[key]=entry
-            if not ok then complete=false;why=reason end
-          end
-        else entry.Owned=false;R.Stats.Conflicts=R.Stats.Conflicts+1 end
-      end
-    end
-    if next(changed) then
-      local after,reason=snapshot(record.Map)
-      if not after then return false,reason end
-      for key,entry in pairs(changed) do
-        local item=after[key]
-        local restored=(entry.Present and item and item.Value==entry.Value) or (not entry.Present and not item)
-        if restored then entry.Owned=false;R.Stats.Restored=R.Stats.Restored+1
-        else complete=false;why=why or "restore read-back rejected" end
-      end
-    end
-    for _,entry in pairs(record.Entries) do if entry.Owned then return false,why or "write_budget_pending" end end
-    -- An exception may have occurred after a successful native write. All keys
-    -- now match their originals, so rebuild rather than repeatedly rewriting.
-    return rebuild(record)
-  end
-  local function retire(actor)
-    local record=R.Records[actor]
-    if record then
-      R.Records[actor]=nil;record.Retired=true
-      R.Retired[#R.Retired+1]=record
-    end
-  end
-  local function retireAll()
-    for actor in pairs(R.Records) do retire(actor) end
-    R.Queue={};R.Cursor=1;R.BoneCache=setmetatable({}, {__mode="k"})
-  end
-  local function blocked(actor)
-    for _,record in ipairs(R.Retired) do if record.Actor==actor then return true end end
-    return false
-  end
-  local function eligibleRecord(actor,player)
-    if not enemy(actor,player) then return false end
-    local mesh=read(actor,"Mesh")
-    local component=read(actor,"PartHitComponent")
-    local map=read(actor,"NewHitBodyPosMap")
-    if not valid(mesh) or not valid(component) or map==nil then
-      return false,"mesh, skeleton or hit component unavailable"
-    end
-    local asset=read(mesh,"SkeletalMesh")
-    if not valid(asset) then return false,"mesh, skeleton or hit component unavailable" end
-    if type(read(map,"Add"))~="function" or type(read(map,"Remove"))~="function"
-      or type(read(component,"InitBodyBoneMap"))~="function" then
-      return false,"native mapping API unavailable"
-    end
-    return true,mesh,asset,component,map
-  end
-  local function apply(actor,player)
-    local ready,mesh,asset,component,map=eligibleRecord(actor,player)
-    if not ready then if mesh then unsupported(mesh) end;return end
-    local record=R.Records[actor]
-    local p=pose(actor)
-    if p==nil then unsupported("pose unavailable");return end
-    if record and record.Complete then
-      local current,reason=snapshot(record.Map)
-      if not current then fault("complete mapping audit",reason);return end
-      for key,entry in pairs(record.Entries) do
-        if not entry.External and (not current[key] or current[key].Value~=head) then
-          entry.Owned=false;entry.External=true;record.Partial=true
-          R.Stats.Conflicts=R.Stats.Conflicts+1
-        end
-      end
-      if record.Pose~=p then
-        local ok,why=rebuild(record)
-        if not ok then fault("pose rebuild",why) end
-      end
-      return
-    end
-    if not record then
-      local names,why=bones(mesh,asset)
-      if not names then unsupported(why);return end
-      local current,reason=snapshot(map)
-      if not current then unsupported(reason);return end
-      record={Actor=actor,Mesh=mesh,Asset=asset,Component=component,Map=map,
-        Pose=p,Entries={},Names=names,Complete=false}
-      for _,key in ipairs(names) do
-        local item=current[key]
-        record.Entries[key]={Present=item~=nil,Value=item and item.Value,
-          Attempted=false,Owned=false,External=false}
-      end
-      -- Publish the complete original snapshot BEFORE the first mutation.
-      R.Records[actor]=record
-    end
-    local current,why=snapshot(map)
-    if not current then fault("mapping snapshot",why);return end
-    for _,key in ipairs(record.Names) do
-      local entry=record.Entries[key]
-      if not entry.External and not (entry.Present and entry.Value==head) then
-        local item=current[key]
-        if entry.Attempted then
-          local unchanged=(item~=nil)==entry.Present and (not item or item.Value==entry.Value)
-          if entry.Failed and unchanged then
-            -- Failed calls that never committed may retry from the SAME snapshot.
-            entry.Attempted=false;entry.Owned=false
-          elseif not item or item.Value~=head then
-            entry.External=true;entry.Owned=false;R.Stats.Conflicts=R.Stats.Conflicts+1
-          end
-        end
-        if not entry.Attempted and not entry.External and
-          ((item~=nil)~=entry.Present or (item and item.Value~=entry.Value)) then
-          entry.External=true;R.Stats.Conflicts=R.Stats.Conflicts+1
-        elseif not entry.Attempted and not entry.External then
-          -- A binding can mutate and then throw; ownership is recorded first.
-          if not isWanted() then return end
-          if R.WritesLeft<=0 then R.MoreWork=true;return end
-          R.WritesLeft=R.WritesLeft-1
-          entry.Attempted=true;entry.Owned=true
-          local ok,err=invoke(map,"Add",key,head)
-          if not isWanted() then
-            entry.Owned=true
-            if R.Records[actor]==record then retire(actor) else
-              local queued=false
-              for _,pending in ipairs(R.Retired) do if pending==record then queued=true;break end end
-              if not queued then R.Retired[#R.Retired+1]=record end
-            end
-            return
-          end
-          if not ok then entry.Failed=true;fault("map Add",err);return end
-          entry.Failed=false
-          R.Stats.Changed=R.Stats.Changed+1
-        end
-      end
-    end
-    local checked,reason=snapshot(map)
-    if not checked then fault("mapping read-back",reason);return end
-    for key,entry in pairs(record.Entries) do
-      if not entry.External and (not checked[key] or checked[key].Value~=head) then
-        if entry.Present and entry.Value==head and not entry.Owned then
-          entry.External=true;record.Partial=true;R.Stats.Conflicts=R.Stats.Conflicts+1
-        else entry.Failed=true;fault("mapping read-back","map Add did not commit");return end
-      end
-      if entry.External then record.Partial=true end
-    end
-    local ok,err=rebuild(record)
-    if not ok then fault("mapping rebuild",err);return end
-    record.Complete=true;R.Stats.Complete=R.Stats.Complete+1
-  end
-  local function roster()
-    R.Stats.Scans=R.Stats.Scans+1
-    return ESPShared.GetFramePawns()
-  end
-  local function buildQueue(player)
-    local source=roster()
-    if source==nil then unsupported("pawn registry unavailable");return end
-    local found,append={},{}
-    local ok,why=pcall(function()
-      local function visit(actor)
-        if enemy(actor,player) and not found[actor] then found[actor]=true;append[#append+1]=actor end
-      end
-      local num,get=read(source,"Num"),read(source,"Get")
-      if type(num)=="function" and type(get)=="function" then
-        local n=num(source)
-        assert(type(n)=="number" and n>=0 and n%1==0 and n<=4096,"invalid pawn array")
-        for i=0,n-1 do visit(get(source,i)) end
-      else for _,actor in pairs(source) do visit(actor) end end
-    end)
-    if not ok then fault("pawn registry iteration",why);return end
-    -- Preserve round-robin position even if registry pairs order changes.
-    local nextQueue={}
-    local n=#R.Queue
-    for offset=0,n-1 do
-      local actor=R.Queue[(R.Cursor+offset-1)%n+1]
-      if found[actor] then nextQueue[#nextQueue+1]=actor;found[actor]=nil end
-    end
-    for _,actor in ipairs(append) do
-      if found[actor] then nextQueue[#nextQueue+1]=actor;found[actor]=nil end
-    end
-    R.Queue=nextQueue;R.Cursor=1
-  end
-  local function restoreJobs(limit)
-    local used=0
-    local attempts=math.min(limit,#R.Retired)
-    while used<attempts and #R.Retired>0 do
-      if R.RetireCursor>#R.Retired then R.RetireCursor=1 end
-      local record=R.Retired[R.RetireCursor]
-      local ok,why=restore(record);used=used+1
-      if ok then table.remove(R.Retired,R.RetireCursor)
-      else if why~="write_budget_pending" then fault("restore",why) end;R.RetireCursor=R.RetireCursor+1 end
-    end
-    return used
-  end
-  function R.Pump()
-    if R.Stopped or not R.Enabled then return end
-    R.Stats.Pumps=R.Stats.Pumps+1
-    if not readyEnum() then R.Active=false;return end
-    local player,w=localPlayer(),world()
-    if player~=R.Player or w~=R.World then
-      retireAll();R.Player=player;R.World=w
-    end
-    if not valid(player) or w==nil then
-      retireAll();restoreJobs(R.Budget);R.Active=false;return
-    end
-    R.Active=true
-    for actor,record in pairs(R.Records) do
-      if not enemy(actor,player) or not valid(record.Mesh)
-        or not valid(record.Asset) or not valid(record.Component)
-        or read(actor,"Mesh")~=record.Mesh
-        or read(record.Mesh,"SkeletalMesh")~=record.Asset
-        or read(actor,"PartHitComponent")~=record.Component
-        or read(actor,"NewHitBodyPosMap")~=record.Map then retire(actor) end
-    end
-    buildQueue(player)
-    -- Restoration cannot monopolize every pass if a native map is unavailable.
-    local used=restoreJobs(math.min(2,R.Budget))
-    local n,visited=#R.Queue,0
-    while n>0 and visited<n and used<R.Budget do
-      if R.Cursor>n then R.Cursor=1 end
-      local actor=R.Queue[R.Cursor];R.Cursor=R.Cursor+1;visited=visited+1
-      local record=R.Records[actor]
-      local currentPose=record and pose(actor)
-      if not blocked(actor) then
-        used=used+1;apply(actor,player)
-      end
-    end
-    if used<R.Budget then restoreJobs(R.Budget-used) end
-  end
-  function R.RefreshMapping(actor)
-    if not valid(actor) then return false,"invalid_actor" end
-    local component=read(actor,"PartHitComponent")
-    local p=pose(actor)
-    if not valid(component) or p==nil then return false,"hit_mapping_api_unavailable" end
-    return invoke(component,"InitBodyBoneMap",p)
-  end
-  function R.Cleanup(force)
-    R.Stopped=true;R.Active=false;R.Enabled=false;if force then R.WritesLeft=math.huge elseif not R.InTick then R.WritesLeft=R.MaxWrites end
-    retireAll()
-    -- Shutdown has no next gameplay tick; attempt every owned record once.
-    restoreJobs(force and #R.Retired or R.Budget)
-    R.Status=#R.Retired>0 and "restore_pending" or "inactive"
-    return #R.Retired==0 and priorCleanup()
-  end
-  R.Stop=function()return R.Cleanup(false)end
-  local function update(now)
-    now=tonumber(now) or F.Now()
-    if R.Last and now<R.Last then R.Due=0 end
-    R.Last=now
-    if now<(R.Due or 0) then return end
-    R.Due=now+R.Interval
-    local wanted=F.Settings.AutoHeadshotEnabled==true and not F.Token.Stopped and not _G._MOD_EXPIRED
-    if not wanted then
-      R.Cleanup()
-      if #R.Retired>0 or #R.Priors>0 then R.Due=now+.05 end
-      return
-    end
-    if not priorCleanup() then R.Status="prior_cleanup_pending";R.Due=now+.5;return end
-    R.Enabled=true;R.Stopped=false;R.MoreWork=false
-    local ok,why=pcall(R.Pump)
-    if not ok then fault("pump",why) end
-    if not isWanted() then R.Cleanup();R.Due=now+(#R.Retired>0 and .05 or R.Interval);return end
-    local count,partial,pending=0,0,0
-    for _,r in pairs(R.Records) do
-      count=count+1
-      if r.Partial then partial=partial+1 end
-      if not r.Complete then pending=pending+1 end
-    end
-    if R.Head==nil then R.Status="head_enum_unavailable"
-    elseif not R.Active then R.Status="waiting_context"
-    elseif #R.Retired>0 then R.Status="restore_pending"
-    elseif pending>0 then R.Status="mapping_in_progress"
-    elseif partial>0 then R.Status="partial_external_mapping"
-    elseif count>0 then R.Status="native_mapping_rebuilt_server_unverified"
-    else R.Status=R.LastUnsupported or "waiting_enemy" end
-    if R.MoreWork or pending>0 or #R.Retired>0 then R.Due=now+.05 end
-  end
-  function R.Tick(now)
-    if R.InTick then return end
-    R.InTick=true;R.WritesLeft=R.MaxWrites
-    local ok,why=pcall(update,now)
-    R.InTick=false
-    if not ok then fault("tick",why);R.Status="native_error";R.Due=F.Now()+R.Interval end
-  end
-  function R.NextInterval(now)return math.max(.001,(R.Due or now+R.Interval)-now)end
-  function R.GetDiagnosticText()
-    return "AUTO HEADSHOT "..tostring(R.Status or "inactive").."\n"..tostring(R.LastError or R.LastUnsupported or "server damage unverified")
-  end
-  _G.LunarAllBoneRuntime=R
-  _G.MasterAllBoneHeadshotStatus=function()
-    local s={version=R.Version,experimental=true,enabled=R.Enabled,
-      active=R.Active==true,stopped=R.Stopped,pending=R.Pending,
-      enum_ready=R.Head~=nil,server_damage_verified=false,
-      pending_restore=#R.Retired,last_error=R.LastError,
-      last_unsupported=R.LastUnsupported,actors=0,unsupported={}}
-    for _ in pairs(R.Records) do s.actors=s.actors+1 end
-    for k,v in pairs(R.Stats) do s[k]=v end
-    for k,v in pairs(R.Unsupported) do s.unsupported[k]=v end
-    return s
-  end
-  R.Due=0
-end
-
 -- All features share the existing ESP render runner. No new repeating timer.
 do
     local F=_G.LunarFeatures
@@ -8803,8 +8288,6 @@ do
     F.Pump=function(now)
         F.TimerClock=g_vipserver_ShotESP.TimerClock
         now=now or F.Now()
-        local headshot=_G.LunarAllBoneRuntime
-        if headshot and headshot.Tick then checked(headshot.Tick,"AutoHeadshot.Tick",now) end
         if F.V1 and F.V1.Cleanup then F.V1.Cleanup.Pump(now) end
         -- DRM REMOVED FOR THESIS: AuthLocked is always false, execution continues
         F.AuthLocked = false
@@ -8887,7 +8370,6 @@ do
         local o=_G.g_Botmater_ESPOptions
         if o.Name or o.Line or o.Health or o.Distance or o.EnemyCounter then due(F.V1Due) end
         if F.Settings.AimEnabled then due(F.AimDue) end
-        if F.Settings.AutoHeadshotEnabled and _G.LunarAllBoneRuntime then due(_G.LunarAllBoneRuntime.Due) end
         if F.Settings.ShowFovCircle and not F.Settings.AimEnabled then nextDelay=math.min(nextDelay, 0.05) end
         if F.Settings.Aim2Enabled then nextDelay=math.min(nextDelay,F.Aim2.NextInterval(now))
         elseif next(F.Aim2.Records) then due(F.Aim2RestoreDue) end
@@ -8903,7 +8385,6 @@ do
         -- Login callbacks use this existing runner; do not wait for its idle deadline.
         if login and login.NeedsUpdate then F.LoginDue=0 end
         F.V1Due=0;F.AimDue=0
-        if F.AutoHeadshot then F.AutoHeadshot.Due=0 end
         if F.Aim2 then F.Aim2.Due=0 end
         if F.Mortar then F.Mortar.Due=0 end
         F.Wall.LastTick=-999
@@ -9552,7 +9033,7 @@ local function CreateCreditText()
       end
 
       -- Isme [ ] pehle se theek dikh rahe the, isliye wahi rakha hai
-      txt2:SetText("LUA PAK  [ V23 ]")
+      txt2:SetText("LUA PAK  [ V18 ]")
       txt2:SetColorAndOpacity(FSlateColor(FLinearColor(0, 1, 0, 1)))  -- GREEN
 
       if txt2.Font then
@@ -10993,195 +10474,6 @@ print("KILL LIMIT SYSTEM READY - warn 20 / cap 25")
 end -- _KILL_LIMIT_INSTALLED
 -- ======================================================================
 -- END ADDED BLOCK
--- ======================================================================
-
--- ======================================================================
--- LUCKY EGG ESP - ADDED BLOCK
--- ======================================================================
-if not _G._LUCKY_EGG_ESP_INSTALLED then
-_G._LUCKY_EGG_ESP_INSTALLED = true
-
-_G.OFFICAL_KASHMIRY1PremiumConfig = _G.OFFICAL_KASHMIRY1PremiumConfig or {}
-if _G.OFFICAL_KASHMIRY1PremiumConfig.EspLuckyEgg == nil then
-    _G.OFFICAL_KASHMIRY1PremiumConfig.EspLuckyEgg = true
-end
-_G.LastScanLuckyEggTime = _G.LastScanLuckyEggTime or 0
-_G.CachedLuckyEggs = _G.CachedLuckyEggs or {}
-_G.LuckyEggESP_MaxLabels = _G.LuckyEggESP_MaxLabels or 40
-
-local MASTER_EGG_COLOR = {R = 255, G = 165, B = 0, A = 255}
-local MasterLuckyEggDatabase = {
-    [2230001] = {name = "Lv. 1 Lucky Egg", color = MASTER_EGG_COLOR},
-    [2230002] = {name = "Lv. 2 Lucky Egg", color = MASTER_EGG_COLOR},
-    [2230003] = {name = "Lv. 3 Lucky Egg", color = MASTER_EGG_COLOR},
-    [2230004] = {name = "Lv. 4 Lucky Egg", color = MASTER_EGG_COLOR},
-}
-
-local function LE_Now()
-    local t
-    pcall(function() t = g_vipserver_ESPNow and g_vipserver_ESPNow() end)
-    if type(t) ~= "number" or t ~= t then t = os.clock() end
-    return t
-end
-
-local function LE_GameplayData()
-    local ok, GD = pcall(function()
-        return package.loaded["GameLua.GameCore.Data.GameplayData"]
-            or require("GameLua.GameCore.Data.GameplayData")
-    end)
-    if ok then return GD end
-    return nil
-end
-
-local function LE_GetPlayer()
-    local player
-    local GD = LE_GameplayData()
-    if GD and GD.GetPlayerCharacter then
-        pcall(function() player = GD.GetPlayerCharacter() end)
-    end
-    if (not player or not slua.isValid(player)) and g_vipserver_ESPGetLocalCharacter then
-        pcall(function() player = g_vipserver_ESPGetLocalCharacter() end)
-    end
-    if player and slua.isValid(player) then return player end
-    return nil
-end
-
-local function LE_GetController()
-    local pc
-    local GD = LE_GameplayData()
-    if GD and GD.GetPlayerController then
-        pcall(function() pc = GD.GetPlayerController() end)
-    end
-    if (not pc or not slua.isValid(pc)) and g_vipserver_ESPGetController then
-        pcall(function() pc = g_vipserver_ESPGetController() end)
-    end
-    if pc and slua.isValid(pc) then return pc end
-    return nil
-end
-
-local function MasterPremiumScanLuckyEggs()
-    if not _G.OFFICAL_KASHMIRY1PremiumConfig.EspLuckyEgg then
-        _G.CachedLuckyEggs = {}
-        return
-    end
-
-    local now = LE_Now()
-    if now - (_G.LastScanLuckyEggTime or 0) < 1.0 then return end
-    _G.LastScanLuckyEggTime = now
-
-    local player = LE_GetPlayer()
-    if not player then return end
-
-    local okClass, pickupClass = pcall(function()
-        return import("PickUpWrapperActor") or import("STPickupWrapperActor")
-    end)
-    if not okClass or not pickupClass then return end
-    if not (Game and Game.GetActorsByClass) then return end
-
-    local okActors, actors = pcall(Game.GetActorsByClass, Game, pickupClass)
-    if not okActors or not actors then return end
-
-    local candidates = {}
-    local count = (actors.Num and actors:Num()) or 0
-    for i = 0, count - 1 do
-        local item = actors:Get(i)
-        if slua.isValid(item) and not item.bHidden then
-            local itemId
-            if item.DefineID and item.DefineID.TypeSpecificID then
-                itemId = item.DefineID.TypeSpecificID
-            elseif item.DefineId then
-                itemId = item.DefineId
-            end
-            local data = itemId and MasterLuckyEggDatabase[itemId]
-            if data then
-                local distance = 0
-                pcall(function() distance = player:GetDistanceTo(item) end)
-                candidates[#candidates + 1] = {
-                    act = item, name = data.name, color = data.color,
-                    d = distance or 0, off = {X = 0, Y = 0, Z = 40}
-                }
-            end
-        end
-    end
-
-    table.sort(candidates, function(a, b) return a.d < b.d end)
-    _G.CachedLuckyEggs = {}
-    local maxN = _G.LuckyEggESP_MaxLabels or 40
-    for i = 1, math.min(#candidates, maxN) do
-        _G.CachedLuckyEggs[i] = candidates[i]
-    end
-end
-
-local function MasterPremiumDrawLuckyEggs(pc)
-    if not _G.OFFICAL_KASHMIRY1PremiumConfig.EspLuckyEgg then return end
-    local list = _G.CachedLuckyEggs
-    if not list or #list == 0 then return end
-
-    local hud
-    pcall(function()
-        if pc and pc.MyHUD and slua.isValid(pc.MyHUD) then hud = pc.MyHUD end
-        if not hud and slua_GameFrontendHUD then
-            local controller = slua_GameFrontendHUD:GetPlayerController()
-            if controller and controller.MyHUD and slua.isValid(controller.MyHUD) then
-                hud = controller.MyHUD
-            end
-        end
-    end)
-    if not hud or not hud.AddDebugText then return end
-
-    local player = LE_GetPlayer()
-    for _, entry in ipairs(list) do
-        if entry.act and slua.isValid(entry.act) then
-            local distance = 0
-            if player and player.GetDistanceTo then
-                pcall(function() distance = player:GetDistanceTo(entry.act) / 100 end)
-            end
-            local label = string.format("%s [%dm]", entry.name, math.floor(distance or 0))
-            local scale = math.max(0.7, 1.2 - ((distance or 0) / 400))
-            pcall(function()
-                hud:AddDebugText(label, entry.act, 0.06,
-                    entry.off or {X = 0, Y = 0, Z = 40},
-                    entry.off or {X = 0, Y = 0, Z = 40},
-                    entry.color or MASTER_EGG_COLOR,
-                    true, false, true, nil, scale, true)
-            end)
-        end
-    end
-end
-
-local function MasterPremiumLuckyEggTick()
-    pcall(function()
-        MasterPremiumScanLuckyEggs()
-        MasterPremiumDrawLuckyEggs(LE_GetController())
-    end)
-end
-
-_G.MasterPremiumScanLuckyEggs = MasterPremiumScanLuckyEggs
-_G.MasterPremiumDrawLuckyEggs = MasterPremiumDrawLuckyEggs
-_G.MasterPremiumLuckyEggTick = MasterPremiumLuckyEggTick
-
--- Fast draw loop; scanning is throttled to 1 second inside the scan.
-_G.__LOVELY_LUCKYEGG_TOKEN = (_G.__LOVELY_LUCKYEGG_TOKEN or 0) + 1
-local LE_TOKEN = _G.__LOVELY_LUCKYEGG_TOKEN
-local function LE_Loop()
-    if _G.__LOVELY_LUCKYEGG_TOKEN ~= LE_TOKEN then return end
-    MasterPremiumLuckyEggTick()
-    local ok, ticker = pcall(require, "common.time_ticker")
-    if ok and ticker and ticker.AddTimerOnce then
-        local okS, scheduled = pcall(ticker.AddTimerOnce, 0.03, LE_Loop)
-        if okS and scheduled ~= false then return end
-    end
-    if _G.__LICENSE_CHAR and _G.__LICENSE_CHAR.AddGameTimer then
-        pcall(function() _G.__LICENSE_CHAR:AddGameTimer(0.03, false, LE_Loop) end)
-    end
-end
-LE_Loop()
-
-print("LUCKY EGG ESP READY - 2230001..2230004")
-
-end
--- ======================================================================
--- END LUCKY EGG ESP BLOCK
 -- ======================================================================
 
 local class = require("class")
